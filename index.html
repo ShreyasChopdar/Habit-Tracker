@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HabitOS – Elite Unified Workspace</title>
+    <meta name="description" content="A seamless, glassmorphic habit tracker with advanced physics and a unified premium design system.">
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body id="app-body">
+    <div class="mesh-background"></div>
+    <div class="noise-overlay"></div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar glass-pane">
+            <div class="sidebar-header">
+                <div class="logo-elite">
+                    <span class="logo-dot"></span>
+                    <h1>HabitOS <span>Elite</span></h1>
+                </div>
+            </div>
+
+            <div class="user-card">
+                <div class="avatar-pill">XP</div>
+                <div class="user-meta">
+                    <p class="user-greeting">System Status</p>
+                    <p class="user-username">Explorer</p>
+                </div>
+            </div>
+
+            <nav class="elite-nav">
+                <button id="add-habit-btn" class="glass-btn nav-btn primary">
+                    <span class="icon">＋</span> New Record
+                </button>
+
+                <button id="presets-btn" class="glass-btn nav-btn">
+                    <span class="icon">✨</span> Templates
+                </button>
+                
+                <div class="action-row-elite">
+                    <button id="group-btn" class="glass-btn mini-btn" title="Link Selected">🔗</button>
+                    <button id="clear-groups-btn" class="glass-btn mini-btn ghost" title="Clear Groups">⨯</button>
+                </div>
+
+                <div class="nav-section">
+                    <label>Workspace</label>
+                    <div class="custom-select-elite">
+                        <select id="ux-mode-select">
+                            <option value="fun">Fun (Physics)</option>
+                            <option value="monk">Monk (Minimal)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="nav-section">
+                    <label>Aesthetic</label>
+                    <div class="custom-select-elite">
+                        <select id="theme-select">
+                            <option value="elite">Elite Glass</option>
+                            <option value="monk">Dark Minimal</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="nav-section physics-panel">
+                    <label>Antigravity Engine</label>
+                    <div class="glass-btn" style="justify-content: space-between; padding: 0.5rem 1rem;">
+                        <span style="font-size: 0.85rem;">Active</span>
+                        <input type="checkbox" id="antigravity-toggle" checked>
+                    </div>
+                    
+                    <div style="display: flex; gap: 0.5rem; margin-top: 0.75rem;">
+                        <div class="custom-select-elite" style="flex: 1; padding: 0.5rem;">
+                            <label style="font-size: 0.6rem; margin: 0;">G-Force</label>
+                            <input type="range" id="gravity-slider" min="0" max="2" step="0.1" value="1" style="width: 100%;">
+                        </div>
+                        <div class="custom-select-elite" style="flex: 1; padding: 0.5rem;">
+                            <label style="font-size: 0.6rem; margin: 0;">Resilience</label>
+                            <input type="range" id="bounce-slider" min="0" max="1" step="0.1" value="0.6" style="width: 100%;">
+                        </div>
+                    </div>
+                </div>
+
+                <button id="dashboard-toggle" class="glass-btn">
+                    <span class="icon">📊</span> Stats Engine
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="progress-details">
+                    <span>Performance</span>
+                    <span id="daily-progress-percent">0%</span>
+                </div>
+                <div class="progress-track">
+                    <div id="daily-progress-fill" class="progress-fill"></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="canvas-elite">
+            <header class="canvas-header">
+                <div class="greeting-box">
+                    <h2>Record your growth</h2>
+                    <p>Elite Unified System / Active</p>
+                </div>
+                <div class="header-stats-lite glass-pane">
+                    <div class="v-stat">
+                        <span id="stats-total" class="v-val">0</span>
+                        <span class="v-lab">Habits</span>
+                    </div>
+                    <div class="v-divider"></div>
+                    <div class="v-stat">
+                        <span id="stats-streak" class="v-val">0</span>
+                        <span class="v-lab">Avg Streak</span>
+                    </div>
+                </div>
+            </header>
+
+            <div id="workspace" class="workspace">
+                <!-- Records (Cards) injected by script -->
+            </div>
+        </main>
+    </div>
+
+    <!-- UI Components (Unified Panes) -->
+    <div id="trash-zone" class="trash-target glass-pane">
+        <span class="trash-icon">🗑</span>
+    </div>
+
+    <!-- Modals -->
+    <div id="add-habit-modal" class="pane-overlay hidden">
+        <div class="elite-pane glass-pane">
+            <header class="pane-header">
+                <button type="button" id="close-modal" class="back-btn">←</button>
+                <h2 id="modal-title">Create habit</h2>
+                <button type="submit" form="add-habit-form" id="submit-habit-btn" class="save-btn">SAVE</button>
+            </header>
+
+            <form id="add-habit-form" class="pane-content">
+                <input type="hidden" id="edit-habit-id">
+                
+                <!-- Symbol Selection -->
+                <div class="field-section">
+                    <label class="section-label">Symbol Selection</label>
+                    <div id="symbol-grid" class="symbol-grid glass-pane">
+                        <button type="button" class="symbol-btn selected" data-icon="🌿">🌿</button>
+                        <button type="button" class="symbol-btn" data-icon="🧘">🧘</button>
+                        <button type="button" class="symbol-btn" data-icon="🏃">🏃</button>
+                        <button type="button" class="symbol-btn" data-icon="📚">📚</button>
+                        <button type="button" class="symbol-btn" data-icon="💻">💻</button>
+                        <button type="button" class="symbol-btn" data-icon="🎨">🎨</button>
+                        <button type="button" class="symbol-btn" data-icon="💧">💧</button>
+                        <button type="button" class="symbol-btn" data-icon="🍎">🍎</button>
+                        <button type="button" class="symbol-btn" data-icon="💤">💤</button>
+                        <button type="button" class="symbol-btn" data-icon="✍️">✍️</button>
+                    </div>
+                    <input type="hidden" id="habit-icon" value="🌿">
+                </div>
+
+                <div class="outlined-box">
+                    <label>Name</label>
+                    <input type="text" id="habit-name" placeholder="e.g. Morning Yoga" required>
+                </div>
+
+                <!-- Palette Selection -->
+                <div class="field-section">
+                    <label class="section-label">Color Palette</label>
+                    <div id="palette-grid" class="palette-grid glass-pane">
+                        <button type="button" class="palette-btn selected" data-color="#ffb800" style="background:#ffb800"></button>
+                        <button type="button" class="palette-btn" data-color="#ff3b30" style="background:#ff3b30"></button>
+                        <button type="button" class="palette-btn" data-color="#ff9500" style="background:#ff9500"></button>
+                        <button type="button" class="palette-btn" data-color="#34c759" style="background:#34c759"></button>
+                        <button type="button" class="palette-btn" data-color="#007aff" style="background:#007aff"></button>
+                        <button type="button" class="palette-btn" data-color="#5856d6" style="background:#5856d6"></button>
+                        <button type="button" class="palette-btn" data-color="#af52de" style="background:#af52de"></button>
+                        <button type="button" class="palette-btn" data-color="#ff2d55" style="background:#ff2d55"></button>
+                    </div>
+                    <input type="hidden" id="habit-color" value="#ffb800">
+                </div>
+
+                <div class="outlined-box">
+                    <label>Question / Goal</label>
+                    <input type="text" id="habit-question" placeholder="e.g. Did you exercise today?">
+                </div>
+
+                <div style="display: flex; gap: 1rem;">
+                    <div class="outlined-box" style="flex: 1;">
+                        <label>Frequency</label>
+                        <select id="habit-frequency">
+                            <option value="everyday">Every day</option>
+                            <option value="weekly">Weekly</option>
+                        </select>
+                    </div>
+                    <div class="outlined-box" style="flex: 1;">
+                        <label>Reminder</label>
+                        <select id="habit-reminder">
+                            <option value="off">Off</option>
+                            <option value="on">On</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="outlined-box">
+                    <label>Notes</label>
+                    <textarea id="habit-notes" placeholder="(Optional)" rows="2"></textarea>
+                </div>
+
+                <div class="outlined-box">
+                    <label>System Weight</label>
+                    <input type="range" id="habit-difficulty" min="1" max="5" value="1">
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Templates Modal -->
+    <div id="templates-modal" class="pane-overlay hidden">
+        <div class="elite-pane glass-pane" style="width: 800px;">
+            <header class="pane-header">
+                <button type="button" id="close-templates" class="back-btn">←</button>
+                <h2>System Templates</h2>
+                <span style="opacity: 0.5; font-size: 0.8rem;">Select pack to begin</span>
+            </header>
+            <div class="pane-content" style="flex-direction: row; gap: 1.5rem;">
+                <div class="tpl-card glass-btn" data-template="monk" style="flex: 1; flex-direction: column; padding: 2rem; height: auto; text-align: center;">
+                    <div style="font-size: 2.5rem; margin-bottom: 1rem;">❂</div>
+                    <h3>Elite Monk</h3>
+                    <p style="font-size: 0.8rem; opacity: 0.6; margin-top: 0.5rem;">Cognitive clarity pack.</p>
+                </div>
+                <div class="tpl-card glass-btn" data-template="athlete" style="flex: 1; flex-direction: column; padding: 2rem; height: auto; text-align: center;">
+                    <div style="font-size: 2.5rem; margin-bottom: 1rem;">◈</div>
+                    <h3>Primal Athlete</h3>
+                    <p style="font-size: 0.8rem; opacity: 0.6; margin-top: 0.5rem;">Physical performance pack.</p>
+                </div>
+                <div class="tpl-card glass-btn" data-template="creator" style="flex: 1; flex-direction: column; padding: 2rem; height: auto; text-align: center;">
+                    <div style="font-size: 2.5rem; margin-bottom: 1rem;">✧</div>
+                    <h3>Visionary</h3>
+                    <p style="font-size: 0.8rem; opacity: 0.6; margin-top: 0.5rem;">Flow state pack.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Habit Detail Modal (Heatmap & Calendar) -->
+    <div id="habit-detail-modal" class="pane-overlay hidden">
+        <div class="elite-pane glass-pane wide-analytics">
+            <header class="pane-header">
+                <button type="button" id="close-detail" class="back-btn">×</button>
+                <div class="detail-title-group">
+                    <h2 id="detail-name">Record Deep View</h2>
+                    <p id="detail-desc">Habit consistency analysis</p>
+                </div>
+                <div class="header-actions">
+                    <button id="edit-detail-btn" class="glass-btn mini-btn">✎</button>
+                </div>
+            </header>
+            
+            <div class="pane-content analytics-scroll">
+                <!-- Heatmap Section -->
+                <section class="analytics-section">
+                    <div class="section-header-row">
+                        <h3>Momentum Heatmap</h3>
+                        <span id="detail-streak-badge" class="mini-badge">Streak: 0</span>
+                    </div>
+                    <div id="heatmap-container" class="heatmap-grid glass-pane">
+                        <!-- Squares injected by JS -->
+                    </div>
+                    <div class="heatmap-legend">
+                        <span>Less</span>
+                        <div class="legend-box level-0"></div>
+                        <div class="legend-box level-1"></div>
+                        <div class="legend-box level-2"></div>
+                        <div class="legend-box level-3"></div>
+                        <div class="legend-box level-4"></div>
+                        <span>More</span>
+                    </div>
+                </section>
+
+                <!-- Calendar Section -->
+                <section class="analytics-section">
+                    <div class="section-header-row">
+                        <h3 id="current-month-name">October 2026</h3>
+                        <div class="cal-nav">
+                            <button class="cal-btn">←</button>
+                            <button class="cal-btn">→</button>
+                        </div>
+                    </div>
+                    <div id="calendar-container" class="calendar-grid glass-pane">
+                        <!-- Days injected by JS -->
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analytics Dashboard -->
+    <div id="dashboard-panel" class="stats-side-panel glass-pane hidden">
+        <div class="pane-header">
+            <h2>Deep Analytics</h2>
+            <button id="close-dashboard" class="back-btn">×</button>
+        </div>
+        <div class="pane-content">
+            <div class="stat-card-glass">
+                <h3>Momentum Chart</h3>
+                <div style="height: 200px;"><canvas id="history-chart"></canvas></div>
+            </div>
+            <div class="stat-card-glass">
+                <h3>Domain Distribution</h3>
+                <div style="height: 200px;"><canvas id="category-chart"></canvas></div>
+            </div>
+            <div class="stat-card-glass">
+                <h3>Active Streaks</h3>
+                <div style="height: 200px;"><canvas id="streak-chart"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
