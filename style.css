@@ -239,6 +239,16 @@ select { width: 100%; padding: 0.75rem; background: transparent; border: none; f
 .progress-fill { height: 100%; background: var(--e-accent); transition: width 0.8s; box-shadow: 0 0 10px var(--e-accent-glow); }
 
 /* Canvas Elite */
+.workspace {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.5rem;
+    align-content: flex-start;
+    overflow-y: auto;
+    padding: 1rem;
+}
+
 .canvas-elite { flex: 1; display: flex; flex-direction: column; gap: 1.5rem; }
 .canvas-header { display: flex; justify-content: space-between; align-items: center; }
 .greeting-box h2 { font-family: var(--f-h); font-size: 2.75rem; font-weight: 700; letter-spacing: -0.04em; }
@@ -250,7 +260,7 @@ select { width: 100%; padding: 0.75rem; background: transparent; border: none; f
 
 /* Habit Record Elite Glass (Card) */
 .habit-card {
-    position: absolute;
+    position: relative;
     width: 260px;
     background: var(--e-surface-thick);
     backdrop-filter: blur(20px);
@@ -351,15 +361,10 @@ select { width: 100%; padding: 0.75rem; background: transparent; border: none; f
 input[type="color"] { width: 32px; height: 32px; border: none; background: transparent; cursor: pointer; }
 
 /* Utility & Interactions */
-.edit-btn { position: absolute; top: 1.5rem; right: 1.5rem; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.03); opacity: 0; transition: 0.3s; }
-.habit-card:hover .edit-btn { opacity: 1; }
-
-.trash-target {
-    position: fixed; bottom: 3rem; right: 3rem; width: 100px; height: 100px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center; z-index: var(--z-trash); opacity: 0.3; transition: 0.4s;
-}
-
-.trash-target.active { opacity: 1; transform: scale(1.2) rotate(15deg); background: var(--v-health); color: white; }
+.card-actions { position: absolute; top: 1.5rem; right: 1.5rem; display: flex; gap: 0.5rem; opacity: 0; transition: 0.3s; }
+.habit-card:hover .card-actions { opacity: 1; }
+.action-icon-btn { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.03); cursor: pointer; transition: 0.2s; border: none; font-size: 0.9rem; }
+.action-icon-btn:hover { background: rgba(0,0,0,0.08); transform: scale(1.1); }
 
 @keyframes paneIn { from { opacity: 0; transform: translateY(20px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 

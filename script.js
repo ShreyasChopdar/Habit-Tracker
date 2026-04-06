@@ -1,26 +1,17 @@
 /**
- * HabitOS – A Customizable Habit Tracker with Antigravity UI
- * Unified Designer - Advanced Analytics Edition
+ * HabitOS – A Customizable Habit Tracker
+ * Unified Designer - Static Grid Edition
  */
-
-const { Engine, Render, Runner, Bodies, Composite, Mouse, MouseConstraint, Events, Body, Vector } = Matter;
 
 // --- State Management ---
 let state = {
     habits: [],
     settings: {
         theme: 'elite',
-        uxMode: 'fun',
-        physics: {
-            enabled: true,
-            gravity: 1,
-            bounce: 0.6,
-            friction: 0.005
-        }
+        uxMode: 'fun', // Kept for legacy state compat
     },
     history: {}, // Map of Date -> HabitID[]
     selectedIds: new Set(),
-    constraints: []
 };
 
 // --- DOM Elements ---
@@ -32,6 +23,7 @@ const addHabitForm = document.getElementById('add-habit-form');
 const modalTitle = document.getElementById('modal-title');
 const submitHabitBtn = document.getElementById('submit-habit-btn');
 const editHabitId = document.getElementById('edit-habit-id');
+const deleteHabitBtn = document.getElementById('delete-habit-btn');
 
 const detailModal = document.getElementById('habit-detail-modal');
 const closeDetail = document.getElementById('close-detail');
@@ -46,25 +38,14 @@ const habitIconInput = document.getElementById('habit-icon');
 const habitColorInput = document.getElementById('habit-color');
 
 const themeSelect = document.getElementById('theme-select');
-const uxModeSelect = document.getElementById('ux-mode-select');
-const antigravityToggle = document.getElementById('antigravity-toggle');
-const gravitySlider = document.getElementById('gravity-slider');
-const bounceSlider = document.getElementById('bounce-slider');
 const dashboardToggle = document.getElementById('dashboard-toggle');
 const dashboardPanel = document.getElementById('dashboard-panel');
 const closeDashboard = document.getElementById('close-dashboard');
-const groupBtn = document.getElementById('group-btn');
-const clearGroupsBtn = document.getElementById('clear-groups-btn');
 const presetsBtn = document.getElementById('presets-btn');
 const templatesModal = document.getElementById('templates-modal');
 const closeTemplates = document.getElementById('close-templates');
-const trashZone = document.getElementById('trash-zone');
 const statsTotal = document.getElementById('stats-total');
 const statsStreak = document.getElementById('stats-streak');
-
-// --- Physics Engine ---
-let engine, runner, mouseConstraint;
-const habitBodies = new Map(); // bodyId -> habitId
 
 // --- Initialization ---
 function init() {
@@ -74,10 +55,10 @@ function init() {
         if (!state.history) state.history = {};
     }
 
-    initPhysics();
     setupGridSelection(symbolGrid, habitIconInput, 'symbol-btn');
     setupGridSelection(paletteGrid, habitColorInput, 'palette-btn');
 
+    workspace.innerHTML = '';
     state.habits.forEach(habit => createHabitCard(habit));
     updateGlobalProgress();
     
@@ -91,6 +72,8 @@ function init() {
         });
         localStorage.setItem('habitos_last_reset', today);
         saveState();
+        workspace.innerHTML = '';
+        state.habits.forEach(habit => createHabitCard(habit));
     }
 }
 
@@ -108,47 +91,6 @@ function saveState() {
     localStorage.setItem('habitos_elite_v3', JSON.stringify(state));
 }
 
-function initPhysics() {
-    engine = Engine.create();
-    engine.gravity.y = state.settings.physics.enabled ? state.settings.physics.gravity : 0;
-    runner = Runner.create();
-    Runner.run(runner, engine);
-
-    const updateBoundaries = () => {
-        Composite.clear(engine.world, false, true);
-        const rect = workspace.getBoundingClientRect();
-        const w = rect.width, h = rect.height, t = 100;
-        const ground = Bodies.rectangle(w / 2, h + t / 2, w, t, { isStatic: true });
-        const left = Bodies.rectangle(-t / 2, h / 2, t, h, { isStatic: true });
-        const right = Bodies.rectangle(w + t / 2, h / 2, t, h, { isStatic: true });
-        const top = Bodies.rectangle(w / 2, -t / 2, w, t, { isStatic: true });
-        Composite.add(engine.world, [ground, left, right, top]);
-    };
-    updateBoundaries();
-    window.addEventListener('resize', updateBoundaries);
-
-    const mouse = Mouse.create(workspace);
-    mouseConstraint = MouseConstraint.create(engine, {
-        mouse: mouse,
-        constraint: { stiffness: 0.15, damping: 0.1, render: { visible: false } }
-    });
-    Composite.add(engine.world, mouseConstraint);
-    Events.on(mouseConstraint, 'mousedown', handleSelect);
-    Events.on(mouseConstraint, 'mousemove', checkTrashZone);
-    Events.on(mouseConstraint, 'mouseup', handleDragEnd);
-
-    (function rerender() {
-        state.habits.forEach(h => {
-            const body = habitBodies.get(h.id);
-            const el = document.getElementById(`habit-${h.id}`);
-            if (body && el) {
-                el.style.transform = `translate(${body.position.x - el.offsetWidth / 2}px, ${body.position.y - el.offsetHeight / 2}px) rotate(${body.angle}rad)`;
-            }
-        });
-        requestAnimationFrame(rerender);
-    })();
-}
-
 function createHabitCard(habit) {
     const card = document.createElement('div');
     card.id = `habit-${habit.id}`;
@@ -157,77 +99,25 @@ function createHabitCard(habit) {
     const icon = habit.icon || '🌿';
     
     card.innerHTML = `
-        <div class="habit-header" onclick="openHabitDetail('${habit.id}')">
+        <div class="habit-header" onclick="openHabitDetail('${habit.id}')" style="cursor: pointer;">
             <span class="category-tag" style="background: ${accentColor}; font-size: 0.9rem;">${icon}</span>
             <div class="streak-counter" style="color: ${accentColor};">
                 ${habit.streak} <span style="font-size: 0.7rem; color: var(--e-text-muted);">Streak</span>
             </div>
         </div>
-        <div class="habit-name" onclick="openHabitDetail('${habit.id}')">${habit.name}</div>
+        <div class="habit-name" onclick="openHabitDetail('${habit.id}')" style="cursor: pointer;">${habit.name}</div>
         <div class="habit-footer">
             <span class="habit-type">${habit.frequency || 'Daily'}</span>
             <div class="completion-toggle ${habit.completed ? 'completed' : ''}" onclick="event.stopPropagation(); toggleHabit('${habit.id}')">
                 ${habit.completed ? '✓' : ''}
             </div>
         </div>
-        <div class="edit-btn" onclick="event.stopPropagation(); openEditModal('${habit.id}')">✎</div>
-        <div class="resize-handle" data-id="${habit.id}"></div>
+        <div class="card-actions">
+            <button class="action-icon-btn" onclick="event.stopPropagation(); openEditModal('${habit.id}')" title="Edit">✎</button>
+            <button class="action-icon-btn" onclick="event.stopPropagation(); deleteHabit('${habit.id}')" style="color: #ff3b30;" title="Delete">🗑</button>
+        </div>
     `;
     workspace.appendChild(card);
-
-    const density = 0.001 * (1 + (habit.difficulty || 1) * 0.15);
-    const body = Bodies.rectangle(Math.random() * 400 + 100, Math.random() * 300 + 100, 260, 200, {
-        chamfer: { radius: 32 },
-        restitution: state.settings.physics.bounce,
-        friction: state.settings.physics.friction,
-        density: density
-    });
-    habitBodies.set(habit.id, body);
-    Composite.add(engine.world, body);
-}
-
-function handleSelect(e) {
-    const body = e.source.body;
-    if (!body) return;
-    const habitId = Array.from(habitBodies.entries()).find(([bid, hid]) => bid === body.id)?.[1];
-    if (habitId && e.source.mouse.button === 0 && window.event.shiftKey) {
-        if (state.selectedIds.has(habitId)) {
-            state.selectedIds.delete(habitId);
-            document.getElementById(`habit-${habitId}`).classList.remove('selected');
-        } else {
-            state.selectedIds.add(habitId);
-            document.getElementById(`habit-${habitId}`).classList.add('selected');
-        }
-    }
-}
-
-function checkTrashZone() {
-    const activeBody = mouseConstraint.body;
-    if (!activeBody) { trashZone.classList.remove('active'); return; }
-    const trashRect = trashZone.getBoundingClientRect();
-    const wRect = workspace.getBoundingClientRect();
-    const sx = activeBody.position.x + wRect.left, sy = activeBody.position.y + wRect.top;
-    if (sx > trashRect.left && sx < trashRect.right && sy > trashRect.top && sy < trashRect.bottom) {
-        trashZone.classList.add('active');
-    } else {
-        trashZone.classList.remove('active');
-    }
-}
-
-function handleDragEnd() {
-    const body = mouseConstraint.body;
-    if (body && trashZone.classList.contains('active')) {
-        const habitId = Array.from(habitBodies.entries()).find(([id, hid]) => id === body.id)?.[1];
-        if (habitId) {
-            state.habits = state.habits.filter(h => h.id !== habitId);
-            Composite.remove(engine.world, body);
-            habitBodies.delete(body.id);
-            document.getElementById(`habit-${habitId}`).remove();
-            trashZone.classList.remove('active');
-            saveState();
-            updateGlobalProgress();
-        }
-    }
 }
 
 window.toggleHabit = (id) => {
@@ -254,6 +144,17 @@ window.toggleHabit = (id) => {
     card.querySelector('.streak-counter').firstChild.textContent = habit.streak + ' ';
 };
 
+window.deleteHabit = (id) => {
+    if(!confirm("Are you sure you want to delete this record?")) return;
+    state.habits = state.habits.filter(h => h.id !== id);
+    saveState();
+    
+    const card = document.getElementById(`habit-${id}`);
+    if (card) card.remove();
+    
+    updateGlobalProgress();
+};
+
 function addHabit(e) {
     e.preventDefault();
     const id = editHabitId.value;
@@ -266,9 +167,7 @@ function addHabit(e) {
     if (id) {
         const h = state.habits.find(hb => hb.id === id);
         Object.assign(h, { name, icon, color, question, frequency: freq, difficulty: diff });
-        const body = habitBodies.get(id);
-        if (body) Matter.Body.setDensity(body, 0.001 * (1 + diff * 0.15));
-        location.reload(); // Quick refresh for unified UI sync
+        location.reload(); // Quick refresh for syncing UI natively 
     } else {
         const h = { id: Date.now().toString(), name, icon, color, question, frequency: freq, difficulty: diff, completed: false, streak: 0, history: [] };
         state.habits.push(h);
@@ -285,6 +184,10 @@ function openEditModal(id) {
     if (!h) return;
     modalTitle.innerText = 'Modify Record';
     editHabitId.value = id;
+    
+    // Show delete button
+    deleteHabitBtn.classList.remove('hidden');
+
     document.getElementById('habit-name').value = h.name;
     habitIconInput.value = h.icon || '🌿';
     habitColorInput.value = h.color || '#ffb800';
@@ -295,6 +198,21 @@ function openEditModal(id) {
     document.getElementById('habit-difficulty').value = h.difficulty || 1;
     modal.classList.remove('hidden');
 }
+
+deleteHabitBtn.onclick = () => {
+    const id = editHabitId.value;
+    if (!id) return;
+    
+    state.habits = state.habits.filter(h => h.id !== id);
+    saveState();
+    
+    const card = document.getElementById(`habit-${id}`);
+    if (card) card.remove();
+    
+    updateGlobalProgress();
+    modal.classList.add('hidden');
+    addHabitForm.reset();
+};
 
 function openHabitDetail(id) {
     const h = state.habits.find(hb => hb.id === id);
@@ -358,32 +276,57 @@ function updateGlobalProgress() {
     statsStreak.innerText = avgStreak;
 }
 
+const templates = {
+    monk: [
+        { name: 'Morning Meditation', icon: '🧘', color: '#ffb800', question: 'Did you meditate?', frequency: 'everyday', difficulty: 3 },
+        { name: 'Deep Work', icon: '💻', color: '#34c759', question: '2 hours of deep work?', frequency: 'everyday', difficulty: 5 },
+        { name: 'Reading', icon: '📚', color: '#ff9500', question: 'Read 20 pages?', frequency: 'everyday', difficulty: 2 }
+    ],
+    athlete: [
+        { name: '5km Run', icon: '🏃', color: '#ff3b30', question: 'Did you run?', frequency: 'everyday', difficulty: 5 },
+        { name: 'Hydration', icon: '💧', color: '#007aff', question: 'Drink 1 gallon?', frequency: 'everyday', difficulty: 2 },
+        { name: 'Stretching', icon: '🧘', color: '#af52de', question: '10 min stretch?', frequency: 'everyday', difficulty: 2 }
+    ],
+    creator: [
+        { name: 'Journaling', icon: '✍️', color: '#ffb800', question: 'Write 500 words?', frequency: 'everyday', difficulty: 3 },
+        { name: 'Design Session', icon: '🎨', color: '#ff2d55', question: 'Work on design?', frequency: 'everyday', difficulty: 4 },
+        { name: 'Review', icon: '📚', color: '#5856d6', question: 'End of day review?', frequency: 'everyday', difficulty: 1 }
+    ]
+};
+
+function loadTemplate(name) {
+    const pack = templates[name];
+    if (!pack) return;
+    pack.forEach(t => {
+        const h = { id: Date.now().toString() + Math.random().toString(36).substr(2, 9), ...t, completed: false, streak: 0, history: [] };
+        state.habits.push(h);
+        createHabitCard(h);
+    });
+    saveState();
+    updateGlobalProgress();
+    templatesModal.classList.add('hidden');
+}
+
 // Event Listeners
 addHabitBtn.onclick = () => {
     modalTitle.innerText = 'Create habit';
     editHabitId.value = '';
+    deleteHabitBtn.classList.add('hidden'); // Hide delete on create
     addHabitForm.reset();
     modal.classList.remove('hidden');
 };
 closeModal.onclick = () => modal.classList.add('hidden');
 addHabitForm.onsubmit = addHabit;
 closeDetail.onclick = () => detailModal.classList.add('hidden');
+
+// Dashboard & Modal Toggles
 dashboardToggle.onclick = () => dashboardPanel.classList.toggle('hidden');
 closeDashboard.onclick = () => dashboardPanel.classList.add('hidden');
-antigravityToggle.onchange = (e) => {
-    state.settings.physics.enabled = e.target.checked;
-    engine.gravity.y = state.settings.physics.enabled ? state.settings.physics.gravity : 0;
-    saveState();
-};
-gravitySlider.oninput = (e) => {
-    state.settings.physics.gravity = parseFloat(e.target.value);
-    engine.gravity.y = state.settings.physics.gravity;
-    saveState();
-};
-bounceSlider.oninput = (e) => {
-    state.settings.physics.bounce = parseFloat(e.target.value);
-    habitBodies.forEach(b => b.restitution = state.settings.physics.bounce);
-    saveState();
-};
+
+presetsBtn.onclick = () => templatesModal.classList.remove('hidden');
+closeTemplates.onclick = () => templatesModal.classList.add('hidden');
+document.querySelectorAll('.tpl-card').forEach(card => {
+    card.onclick = () => loadTemplate(card.dataset.template);
+});
 
 init();

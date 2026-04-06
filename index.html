@@ -43,21 +43,6 @@
                     <span class="icon">✨</span> Templates
                 </button>
                 
-                <div class="action-row-elite">
-                    <button id="group-btn" class="glass-btn mini-btn" title="Link Selected">🔗</button>
-                    <button id="clear-groups-btn" class="glass-btn mini-btn ghost" title="Clear Groups">⨯</button>
-                </div>
-
-                <div class="nav-section">
-                    <label>Workspace</label>
-                    <div class="custom-select-elite">
-                        <select id="ux-mode-select">
-                            <option value="fun">Fun (Physics)</option>
-                            <option value="monk">Monk (Minimal)</option>
-                        </select>
-                    </div>
-                </div>
-
                 <div class="nav-section">
                     <label>Aesthetic</label>
                     <div class="custom-select-elite">
@@ -65,25 +50,6 @@
                             <option value="elite">Elite Glass</option>
                             <option value="monk">Dark Minimal</option>
                         </select>
-                    </div>
-                </div>
-
-                <div class="nav-section physics-panel">
-                    <label>Antigravity Engine</label>
-                    <div class="glass-btn" style="justify-content: space-between; padding: 0.5rem 1rem;">
-                        <span style="font-size: 0.85rem;">Active</span>
-                        <input type="checkbox" id="antigravity-toggle" checked>
-                    </div>
-                    
-                    <div style="display: flex; gap: 0.5rem; margin-top: 0.75rem;">
-                        <div class="custom-select-elite" style="flex: 1; padding: 0.5rem;">
-                            <label style="font-size: 0.6rem; margin: 0;">G-Force</label>
-                            <input type="range" id="gravity-slider" min="0" max="2" step="0.1" value="1" style="width: 100%;">
-                        </div>
-                        <div class="custom-select-elite" style="flex: 1; padding: 0.5rem;">
-                            <label style="font-size: 0.6rem; margin: 0;">Resilience</label>
-                            <input type="range" id="bounce-slider" min="0" max="1" step="0.1" value="0.6" style="width: 100%;">
-                        </div>
                     </div>
                 </div>
 
@@ -129,18 +95,16 @@
         </main>
     </div>
 
-    <!-- UI Components (Unified Panes) -->
-    <div id="trash-zone" class="trash-target glass-pane">
-        <span class="trash-icon">🗑</span>
-    </div>
-
     <!-- Modals -->
     <div id="add-habit-modal" class="pane-overlay hidden">
         <div class="elite-pane glass-pane">
             <header class="pane-header">
-                <button type="button" id="close-modal" class="back-btn">←</button>
+                <button type="button" id="close-modal" class="back-btn">×</button>
                 <h2 id="modal-title">Create habit</h2>
-                <button type="submit" form="add-habit-form" id="submit-habit-btn" class="save-btn">SAVE</button>
+                <div class="header-actions" style="display: flex; gap: 1rem; align-items: center;">
+                    <button type="button" id="delete-habit-btn" class="glass-btn mini-btn hidden" style="color: #ff3b30; border-color: rgba(255,59,48,0.2);">🗑</button>
+                    <button type="submit" form="add-habit-form" id="submit-habit-btn" class="save-btn">SAVE</button>
+                </div>
             </header>
 
             <form id="add-habit-form" class="pane-content">
